@@ -1,0 +1,216 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,tabularx,enumitem,float}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=1pt,topsep=1pt}
+\usepackage[font=small,skip=4pt]{caption}
+\graphicspath{{../figures/}}
+\begin{document}
+
+{\Large\bfseries German power prices in 2030: what an investor in wind, solar and batteries should plan for}\par
+Mikhail Serikov, December 2026. Independent study for a hypothetical client, public data only. Prices in EUR2024.
+
+\section*{Summary and recommendations}
+In the central case the German day-ahead price averages \textbf{98 EUR/MWh} in 2030. Weather alone moves it between
+80 and 122 EUR/MWh and single changes of assumptions move the mean between 56 and 196 EUR/MWh. Solar earns much less
+than the average: its capture rate falls to \textbf{0.37}, against 0.52 observed in 2025.
+
+\begin{enumerate}
+\item \textbf{Do not value a project on one baseload number.} Use at least the central case, a low-demand case
+(56 EUR/MWh) and a delayed-renewables case (132 EUR/MWh) and show the cash flow in each.
+\item \textbf{Do not underwrite unhedged merchant solar.} The capture price is about 36 EUR/MWh in the central case
+(37\% of the average) and lower with the empirical mark-up (21\%). Require co-located storage or a contract that states
+what happens at negative prices; they occur in about 790 hours.
+\item \textbf{Onshore wind is the more robust exposure.} Its capture rate is 0.79 in the central case and between 0.64
+and 0.88 across all scenarios.
+\item \textbf{Size battery revenue on a crowded market.} The mean daily spread is 73 EUR/MWh in the central case,
+139 if flexibility is built slowly and 50 if it is built fast. A case that only works at the central spread or above
+is exposed to what competitors build.
+\item \textbf{Monitor demand, firm capacity and renewable build-out before fuel prices.} Demand $+8\%$ or $-10\%$,
+a German coal exit without replacement and delayed renewables each move the mean by more than the gas range tested.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{sensitivities.pdf}
+\caption{Change of the mean German price in 2030, one assumption at a time, mean of three weather years.}
+\end{figure}
+
+\section{Question, model and data}
+The question is which price level, shape and revenue for wind, solar and storage to expect in Germany in 2030, and
+which assumptions drive the answer.
+
+\textbf{Model.} An hourly linear dispatch model of Germany, France, the Netherlands, Belgium, Austria, Switzerland,
+Czechia, Poland and Denmark, solved month by month (PyPSA, HiGHS). Thermal plants are split into efficiency classes with
+a must-run floor, hydro has monthly energy budgets, and storage, shiftable load, electrolysers and power-to-heat react
+to price. The price is the shadow price of the energy balance.
+
+\textbf{Data.} Load, generation, flows and prices 2023--2025 from ENTSO-E Transparency; monthly gas, coal and CO2 prices
+from the World Bank, the ECB and EEX auctions; 2030 capacities, demand, batteries, transfer capacities, maintenance,
+outage rates and fuel prices from ENTSO-E's European Resource Adequacy Assessment (ERAA) 2025, National Estimates.
+For Germany: 215 GW solar, 94.5 GW onshore and 24.1 GW offshore wind, 37.5 GW gas, 6.3 GW hard coal, 6.0 GW lignite and
+604 TWh demand. Gas costs 33.2 EUR/MWh and CO2 97 EUR/t. Every assumption is listed with its source or reason in the
+assumption log of the code repository.
+
+\textbf{Scenarios.} Central and 13 variants, each on the weather of 2023, 2024 and 2025.
+
+\section{How far the model can be trusted}
+Four parameters were chosen on 2023 only. 2024 and 2025 were not used.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Year & Mean act./model & MAE & Naive MAE & Corr. & Neg. hours act./model\\
+\midrule
+2023 (calibration) & 95.2 / 91.8 & 19.0 & 32.8 & 0.80 & 286 / 61\\
+2024 & 78.5 / 70.9 & 20.6 & 32.4 & 0.72 & 429 / 254\\
+2025 & 89.3 / 75.0 & 22.1 & 32.7 & 0.80 & 509 / 470\\
+\bottomrule
+\end{tabular}
+\caption{Hourly German day-ahead price, EUR/MWh. Naive: price of the same hour one week earlier.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{backtest_duration.pdf}
+\caption{Price duration curves.}
+\end{figure}
+
+The model reproduces the level of ordinary hours and follows daily and weekly movements, with an error 33 to 42\%
+below the naive benchmark. It has known biases that matter for the 2030 reading:
+\begin{itemize}
+\item It misses expensive hours, so the 2025 average is 14 EUR/MWh too low.
+\item It overstates the solar capture rate: 0.87, 0.79 and 0.63 against 0.76, 0.59 and 0.52 observed.
+\item In 2025 it burns more hard coal (41.6 against 28.2 TWh) and less gas (57.9 against 64.8 TWh) than observed.
+\item The parameters favour Germany; the error averaged over nine zones is 25 EUR/MWh in 2023 and could be 21 with
+another choice that raises the German error from 19.0 to 19.6.
+\end{itemize}
+To bound the first two biases, a mark-up that rises with system tightness was fitted to the 2023 errors and applied
+after the optimisation. It lowers the out-of-sample MAE to 18.5 (2024) and 19.7 (2025). The 2030 tables show both.
+About a fifth of the 2030 hours are outside the tightness range of 2023, so the mark-up is a sensitivity, not a
+correction to rely on.
+
+\textbf{Quality assurance.} The optimisation was written a second time in Pyomo, independently of PyPSA's builder. On
+three extracts of the 2030 system the two give the same cost (relative difference below $10^{-13}$) and the same prices.
+Automated tests cover the model's basic behaviour. A GAMS version exists but was not run for lack of a licence.
+
+\section{The 2030 outlook}
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Central case, Germany & weather 2023 & weather 2024 & weather 2025\\
+\midrule
+Mean price, EUR/MWh & 122 & 92 & 80\\
+Mean price with mark-up & 114 & 84 & 72\\
+Mean daily spread, EUR/MWh & 96 & 69 & 53\\
+Hours above 150 EUR/MWh & 375 & 226 & 205\\
+Solar capture price, EUR/MWh & 40 & 35 & 33\\
+Onshore wind capture price & 88 & 73 & 70\\
+Offshore wind capture price & 99 & 79 & 77\\
+Gas generation, TWh & 97 & 86 & 94\\
+Emissions, Mt CO2 & 67 & 61 & 64\\
+Net exports, TWh & 20 & 5 & 6\\
+Unserved energy, GWh & 62 & 13 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Central case by weather year.}
+\end{table}
+
+\textbf{Level.} The weather-2023 case is higher mainly because it contains 89 hours of unserved energy priced at
+3000 EUR/MWh (31 in weather 2024, none in 2025). The median price is about 95 EUR/MWh in all three. That median equals the running cost of the most efficient gas class. These scarcity hours come from a market-only model without reserves and are not an
+adequacy assessment; they show that the central case has little spare firm capacity.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{day_profile.pdf}
+\caption{Median price by hour of day, observed 2025 and central 2030.}
+\end{figure}
+
+\textbf{Shape.} In summer the median price is slightly below zero from the late morning to mid-afternoon. In winter the
+2030 median profile is flatter than in 2025, which is consistent with storage and shiftable load moving
+energy within the day. The linear
+model understates peaks, so the real spread is likely to be wider than shown here; with the mark-up the central mean
+daily spread is 93 instead of 73 EUR/MWh.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{capture_rates.pdf}
+\caption{Capture rates: observed 2023--2025 and central 2030 by weather year (wy).}
+\end{figure}
+
+\section{Scenarios}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lrrrrrr}
+\toprule
+Scenario & Price & Range over & Solar & Wind on & Daily & Negative\\
+ & EUR/MWh & weather years & capture rate & capture rate & spread & hours\\
+\midrule
+Central & 98 & 80--122 & 0.37 & 0.79 & 73 & 790\\
+Gas 22 EUR/MWh & 85 & 68--109 & 0.37 & 0.77 & 63 & 790\\
+Gas 55 EUR/MWh & 119 & 100--145 & 0.38 & 0.82 & 88 & 790\\
+CO2 70 EUR/t & 90 & 72--114 & 0.37 & 0.78 & 67 & 790\\
+CO2 140 EUR/t & 110 & 91--135 & 0.37 & 0.81 & 81 & 790\\
+Renewables delayed & 132 & 109--168 & 0.52 & 0.79 & 69 & 96\\
+Thermal availability 80\% & 150 & 129--177 & 0.31 & 0.64 & 106 & 790\\
+Demand $-10\%$ & 56 & 53--59 & 0.35 & 0.88 & 45 & 1243\\
+Demand $+8\%$ & 196 & 177--232 & 0.34 & 0.65 & 135 & 526\\
+Less flexibility & 107 & 86--137 & 0.28 & 0.71 & 139 & 1669\\
+More flexibility & 97 & 82--118 & 0.50 & 0.82 & 50 & 255\\
+Interconnection $-30\%$ & 111 & 85--139 & 0.33 & 0.72 & 92 & 950\\
+German coal exit & 146 & 123--175 & 0.33 & 0.65 & 109 & 727\\
+Wind and solar yield $-10\%$ & 121 & 92--160 & 0.45 & 0.80 & 71 & 343\\
+\bottomrule
+\end{tabular}
+\caption{Germany 2030, mean of three weather years, model prices without mark-up.}
+\end{table}
+
+\textbf{Fuel and CO2.} Gas at 22 or 55 EUR/MWh moves the mean by $-13$ or $+21$ EUR/MWh, CO2 at 70 or 140 EUR/t by
+$-8$ or $+12$. Negative hours and solar curtailment (6 TWh) do not change.
+
+\textbf{Firm capacity and demand.} These move the mean most, because the system is close to its limit. With 8\% more
+demand the model leaves about 1 TWh unserved a year; in reality investment, reserves or demand reduction would respond,
+so 196 EUR/MWh is a stress signal rather than an expected price. The same applies to the coal exit without replacement
+(146 EUR/MWh, 0.76 TWh unserved). Applying the availability observed on today's fleet (80\%) instead of the ERAA
+maintenance and outage data raises the mean by 52 EUR/MWh: this is the largest modelling choice in the study.
+
+\textbf{Flexibility.} More batteries and flexible load barely change the average price but cut negative hours from
+790 to 255, raise the solar capture rate from 0.37 to 0.50 and cut the daily spread from 73 to 50 EUR/MWh.
+What helps the solar investor hurts the battery investor.
+
+\textbf{Today to 2030.} The model price of 2023--2025 averages 79 EUR/MWh. A decomposition over all combinations of
+2030 prices, supply, demand and flexibility shows that demand growth alone pushes the price up strongly while the new
+supply and flexibility offset most of it; fuel and CO2 prices contribute little ($+5$). The size of the opposite terms
+depends on scarcity in the mixed cases and should be read as direction only. Emissions of the German power sector fall
+from 121 to 64 Mt.
+
+\section{What this study does not cover}
+\begin{itemize}
+\item No unit commitment, start-up costs, bidding behaviour, intraday or balancing markets; perfect foresight within
+each month. Battery revenue from other markets is not estimated.
+\item Demand keeps today's hourly shape. Renewable profiles are three observed years and include past curtailment.
+Full-load hours for 2030 are an assumption of this study.
+\item Neighbours outside the model exchange as observed; Denmark is weakly represented.
+\item German biomass and waste run at today's output, below the 12.8 GW listed by ERAA, which pushes prices up in
+tight hours.
+\item One target year, no path to it and no discounting or project finance.
+\end{itemize}
+
+\textbf{Next steps before an investment decision:} replace the profiles with those of the actual sites and contract,
+run more weather years, add start-up constraints for the tight winter weeks and value the battery across the intraday
+and balancing markets.
+
+\medskip
+{\small Code, assumption log and result files: repository \texttt{de-power-2030-study}. Source of 2030 inputs:
+ENTSO-E, European Resource Adequacy Assessment 2025,
+\url{https://www.entsoe.eu/eraa/2025/modelling-data/}.}
+\end{document}

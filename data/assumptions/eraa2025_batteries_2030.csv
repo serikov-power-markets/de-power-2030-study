@@ -1,0 +1,11 @@
+zone,kind,power_MW,energy_MWh
+AT,home,3700.0,7400.0
+AT,market,1300.0,2600.0
+BE,market,2327.7,7391.5
+CH,home,2297.0,1150.0
+CZ,market,1722.6,3445.2
+DE,home,27181.7,58440.7
+DE,market,20953.5,42310.3
+DK,market,827.3,17014.6
+NL,market,9130.0,52717.0
+PL,market,6110.0,26992.0

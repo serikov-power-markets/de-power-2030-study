@@ -1,0 +1,8 @@
+data/raw/
+data/processed/
+logs/
+__pycache__/
+*.egg-info/
+*.aux
+*.log
+*.out

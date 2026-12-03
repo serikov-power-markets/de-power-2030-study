@@ -1,0 +1,4 @@
+case,pypsa_objective,pyomo_objective,pyomo_relative_difference,hours_with_price_difference_above_0.01,mean_price_difference,gams
+"3 zones, 48 h, January",144336188.5787982,144336188.5787973,6.194355555833146e-15,0,0.0,GAMS licence missing or expired
+"3 zones, 48 h, July",59966469.81353057,59966469.81353058,1.2424577634954778e-16,0,0.0,GAMS licence missing or expired
+"9 zones, 168 h, January",430863692.3924788,430863692.3924692,2.227235197180751e-14,0,-2.631639762074445e-16,not run
